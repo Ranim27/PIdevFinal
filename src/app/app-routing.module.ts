@@ -2,7 +2,6 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { AuthGuard } from './core/guards/auth.guard';
 import {LandingComponent} from './features/landing/landing.component';
-
 const routes: Routes = [
 
   // Landing page publique
@@ -70,6 +69,10 @@ const routes: Routes = [
     canActivate: [AuthGuard],
     loadChildren: () => import('./features/user/user.module').then(m => m.UserModule)
   },
+
+
+{ path: 'maintenance-log', loadChildren: () => import('./features/maintenance-log/maintenance-log.module').then(m => m.MaintenanceLogModule) },
+{ path: 'resource', loadChildren: () => import('./features/resource/resource.module').then(m => m.ResourceModule) },
 
   { path: '**', redirectTo: '' },
 ];

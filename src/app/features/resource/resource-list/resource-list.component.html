@@ -1,0 +1,1064 @@
+<div class="resource-container">
+  <div class="container">
+    <div class="header-section">
+      <h1 class="page-title animate-fade-in">📦 Gestion des ressources</h1>
+      <p class="page-subtitle animate-fade-in-up">Gérez votre inventaire et suivez les maintenances</p>
+    </div>
+
+    <div class="resource-list">
+      <!-- Cards ressources -->
+      <div *ngFor="let r of resources" class="resource-card animate-card" (click)="editResource(r)">
+        <div class="card-image">
+          <img *ngIf="r.imageUrl" [src]="resourceService.getImageUrl(r.imageUrl)" alt="{{ r.nom }}">
+          <div *ngIf="!r.imageUrl" class="no-image">
+            <span>📷</span>
+          </div>
+          <div class="maintenance-badge" *ngIf="maintenanceLogs[r.id].length > 0">
+            <span class="badge-icon">🔧</span>
+            <span class="badge-count">{{ maintenanceLogs[r.id].length }}</span>
+          </div>
+        </div>
+        
+        <div class="card-content">
+          <h3 class="resource-name">{{ r.nom }}</h3>
+          
+          <div class="resource-details">
+            <div class="detail-item">
+              <span class="detail-label">Type</span>
+              <span class="detail-value">{{ r.type }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">État</span>
+              <span class="detail-value" [ngClass]="{
+                'status-good': r.etat === 'Bon',
+                'status-medium': r.etat === 'Moyen',
+                'status-bad': r.etat === 'Mauvais'
+              }">{{ r.etat }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Valeur</span>
+              <span class="detail-value">{{ r.valeur | currency:'EUR' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Durée de vie</span>
+              <span class="detail-value">{{ r.dureeVieEstimee }} ans</span>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            <button class="btn-maintenance" (click)="openMaintenancesList(r, $event)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 6v6l4 2"/>
+                <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
+              </svg>
+              <span>Maintenances</span>
+              <span class="btn-badge">{{ maintenanceLogs[r.id].length || 0 }}</span>
+            </button>
+            
+            <button class="btn-edit" (click)="editResource(r); $event.stopPropagation()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 3l4 4-7 7H10v-3l7-7z"></path>
+                <path d="M4 20h16"></path>
+              </svg>
+              <span>Modifier</span>
+            </button>
+            <button class="btn-delete" (click)="deleteResource(r.id!); $event.stopPropagation()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 7h16"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+                <path d="M5 7l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13"></path>
+                <path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"></path>
+              </svg>
+              <span>Supprimer</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card Ajouter -->
+      <div class="add-card animate-card" (click)="openAddResourceModal()">
+        <div class="add-card-content">
+          <div class="add-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+          </div>
+          <p>Ajouter une ressource</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LISTE DES MAINTENANCES -->
+<div *ngIf="showMaintenanceListModal" class="modal-overlay" (click)="closeMaintenanceListModal()">
+  <div class="modal-container modal-animate" style="max-width: 800px;" (click)="$event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #0C1F3F 0%, #1a3a5a 100%);">
+      <h3 class="modal-title" style="color: white; margin: 0;">
+        🔧 Maintenances - {{ selectedResourceForMaintenance?.nom }}
+      </h3>
+      <button class="modal-close" (click)="closeMaintenanceListModal()" style="color: white; background: rgba(255,255,255,0.2);">&times;</button>
+    </div>
+    
+    <div class="modal-body" style="padding: 20px;">
+      <div style="margin-bottom: 20px; text-align: right;">
+        <button class="btn-add-maintenance btn-pulse" (click)="openAddMaintenanceFromList()">
+          + Nouvelle maintenance
+        </button>
+      </div>
+      
+      <div class="maintenances-list">
+        <div *ngFor="let maint of maintenances" class="maintenance-item animate-item">
+          <div class="maintenance-info">
+            <div class="maintenance-header">
+              <span class="maintenance-type" [ngClass]="{
+                'type-preventive': maint.typeIntervention === 'Préventive',
+                'type-corrective': maint.typeIntervention === 'Corrective',
+                'type-curative': maint.typeIntervention === 'Curative',
+                'type-evolutive': maint.typeIntervention === 'Évolutive'
+              }">{{ maint.typeIntervention }}</span>
+              <span class="maintenance-date">{{ maint.date | date:'dd/MM/yyyy HH:mm' }}</span>
+            </div>
+            <div class="maintenance-description">{{ maint.description }}</div>
+          </div>
+          <div class="maintenance-actions">
+            <button class="btn-icon-edit" (click)="editMaintenanceFromList(maint, $event)" title="Modifier">✏️</button>
+            <button class="btn-icon-delete" (click)="deleteMaintenanceFromList(maint.id!, $event)" title="Supprimer">🗑️</button>
+          </div>
+        </div>
+        
+        <div *ngIf="maintenances.length === 0" class="no-maintenances">
+          <p>Aucune maintenance enregistrée pour cette ressource</p>
+        </div>
+      </div>
+    </div>
+    
+    <div class="modal-footer" style="padding: 15px 20px; border-top: 1px solid #e2e8f0; text-align: right;">
+      <button class="btn-secondary" (click)="closeMaintenanceListModal()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AJOUT / MODIFICATION MAINTENANCE AVEC VALIDATION -->
+<div *ngIf="showMaintenanceForm" class="modal-overlay" (click)="closeMaintenanceModal()">
+  <div class="modal-container modal-animate" style="max-width: 550px;" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        {{ selectedMaintenance.id === 0 ? '➕ Ajouter une maintenance' : '✏️ Modifier la maintenance' }}
+      </h3>
+      <button class="modal-close" (click)="closeMaintenanceModal()">&times;</button>
+    </div>
+
+    <form (ngSubmit)="saveMaintenance()" class="modal-form">
+      <!-- Type d'intervention -->
+      <div class="form-group form-group-animate">
+        <label>Type d'intervention *</label>
+        <select [(ngModel)]="selectedMaintenance.typeIntervention" 
+                name="typeIntervention" 
+                class="form-control" 
+                required>
+          <option value="">Sélectionner un type</option>
+          <option value="Préventive">Préventive</option>
+          <option value="Corrective">Corrective</option>
+          <option value="Curative">Curative</option>
+          <option value="Évolutive">Évolutive</option>
+        </select>
+        <div *ngIf="maintenanceErrors.typeIntervention" class="error-message">
+          {{ maintenanceErrors.typeIntervention }}
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div class="form-group form-group-animate">
+        <label>Description *</label>
+        <textarea [(ngModel)]="selectedMaintenance.description" 
+                  name="description" 
+                  class="form-control" 
+                  rows="3" 
+                  required
+                  placeholder="Décrivez l'intervention..."></textarea>
+        <div class="char-counter" *ngIf="selectedMaintenance.description">
+          {{ selectedMaintenance.description.length }}/500
+        </div>
+        <div *ngIf="maintenanceErrors.description" class="error-message">
+          {{ maintenanceErrors.description }}
+        </div>
+      </div>
+
+      <!-- Date -->
+      <div class="form-group form-group-animate">
+        <label>Date et heure *</label>
+        <input type="datetime-local" 
+               [(ngModel)]="selectedMaintenance.date" 
+               name="date" 
+               class="form-control" 
+               required>
+        <div *ngIf="maintenanceErrors.date" class="error-message">
+          {{ maintenanceErrors.date }}
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" (click)="closeMaintenanceModal()">Annuler</button>
+        <button type="submit" class="btn-submit btn-submit-glow">
+          {{ selectedMaintenance.id === 0 ? 'Ajouter' : 'Enregistrer' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal ajout / modification ressource -->
+<div *ngIf="selectedResource" class="modal-overlay" (click)="resetModal()">
+  <div class="modal-container modal-animate" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        {{ selectedResource.id === 0 ? 'Ajouter une ressource' : 'Modifier la ressource' }}
+      </h3>
+      <button class="modal-close" (click)="resetModal()">&times;</button>
+    </div>
+
+    <form (ngSubmit)="submitResource()" class="modal-form">
+      <div class="form-group form-group-animate">
+        <label>Nom</label>
+        <input [(ngModel)]="selectedResource.nom" name="nom" type="text" class="form-control" required>
+        <div *ngIf="errors.nom" class="error-message">{{ errors.nom }}</div>
+      </div>
+
+      <div class="form-group form-group-animate">
+        <label>Type</label>
+        <input [(ngModel)]="selectedResource.type" name="type" type="text" class="form-control" required>
+        <div *ngIf="errors.type" class="error-message">{{ errors.type }}</div>
+      </div>
+
+      <div class="form-group form-group-animate">
+        <label>Etat</label>
+        <select [(ngModel)]="selectedResource.etat" name="etat" class="form-control" required>
+          <option value="">Sélectionner un état</option>
+          <option value="Bon">Bon</option>
+          <option value="Moyen">Moyen</option>
+          <option value="Mauvais">Mauvais</option>
+        </select>
+        <div *ngIf="errors.etat" class="error-message">{{ errors.etat }}</div>
+      </div>
+
+      <div class="form-group form-group-animate">
+        <label>Valeur (€)</label>
+        <input [(ngModel)]="selectedResource.valeur" name="valeur" type="number" class="form-control" required>
+        <div *ngIf="errors.valeur" class="error-message">{{ errors.valeur }}</div>
+      </div>
+
+      <div class="form-group form-group-animate">
+        <label>Durée de vie (ans)</label>
+        <input [(ngModel)]="selectedResource.dureeVieEstimee" name="dureeVie" type="number" class="form-control" required>
+        <div *ngIf="errors.dureeVieEstimee" class="error-message">{{ errors.dureeVieEstimee }}</div>
+      </div>
+
+      <div class="form-group form-group-animate">
+        <label>Image</label>
+        <input type="file" (change)="onFileSelected($event)" class="form-control-file">
+        <img *ngIf="selectedResource.imageUrl && !selectedFile" 
+             [src]="resourceService.getImageUrl(selectedResource.imageUrl)" 
+             class="image-preview">
+        <img *ngIf="selectedFile && filePreview" 
+             [src]="filePreview" 
+             class="image-preview">
+        <div *ngIf="errors.imageUrl" class="error-message">{{ errors.imageUrl }}</div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" (click)="resetModal()">Annuler</button>
+        <button type="submit" class="btn-submit btn-submit-glow">
+          {{ selectedResource.id === 0 ? 'Ajouter' : 'Enregistrer' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+  .resource-container {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    padding: 40px 20px;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .header-section {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .page-title {
+    font-size: 2.8rem;
+    font-weight: 700;
+    color: #0C1F3F;
+    margin-bottom: 12px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #0C1F3F 0%, #0D9B76 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .page-subtitle {
+    font-size: 1.1rem;
+    color: #5a6e8a;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .resource-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .resource-card {
+    width: 320px;
+    background: white;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    position: relative;
+  }
+
+  .resource-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #0C1F3F, #0D9B76);
+    transform: scaleX(0);
+    transition: transform 0.4s ease;
+  }
+
+  .resource-card:hover::before {
+    transform: scaleX(1);
+  }
+
+  .resource-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.25);
+  }
+
+  .card-image {
+    position: relative;
+    height: 200px;
+    overflow: hidden;
+    background: linear-gradient(135deg, #0C1F3F 0%, #1a3a5a 100%);
+  }
+
+  .card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .resource-card:hover .card-image img {
+    transform: scale(1.08);
+  }
+
+  .no-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    font-size: 3rem;
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  .maintenance-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(13, 155, 118, 0.95);
+    backdrop-filter: blur(8px);
+    color: white;
+    border-radius: 30px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.05);
+    }
+  }
+
+  .card-content {
+    padding: 20px;
+  }
+
+  .resource-name {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #0C1F3F;
+    margin-bottom: 16px;
+    font-family: 'Inter', sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  .resource-details {
+    margin-bottom: 20px;
+  }
+
+  .detail-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #edf2f7;
+    transition: all 0.2s ease;
+  }
+
+  .detail-item:hover {
+    background: #f8fafc;
+    padding-left: 8px;
+    border-radius: 8px;
+  }
+
+  .detail-label {
+    font-size: 0.8rem;
+    color: #7c8ba0;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .detail-value {
+    font-size: 0.9rem;
+    color: #1e293b;
+    font-weight: 600;
+  }
+
+  .status-good {
+    color: #10b981;
+    font-weight: 600;
+  }
+
+  .status-medium {
+    color: #f59e0b;
+    font-weight: 600;
+  }
+
+  .status-bad {
+    color: #ef4444;
+    font-weight: 600;
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  .btn-maintenance, .btn-edit, .btn-delete {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    font-family: 'Inter', sans-serif;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-maintenance::after, .btn-edit::after, .btn-delete::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+    transform: translate(-50%, -50%);
+    transition: width 0.6s, height 0.6s;
+  }
+
+  .btn-maintenance:active::after, .btn-edit:active::after, .btn-delete:active::after {
+    width: 100px;
+    height: 100px;
+  }
+
+  .btn-maintenance {
+    background: linear-gradient(135deg, #e6f7ff 0%, #f0f9ff 100%);
+    color: #0C1F3F;
+    border: 1px solid #bae6fd;
+  }
+
+  .btn-maintenance:hover {
+    background: linear-gradient(135deg, #0C1F3F 0%, #1a3a5a 100%);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(12, 31, 63, 0.2);
+  }
+
+  .btn-badge {
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 20px;
+    padding: 2px 8px;
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+
+  .btn-maintenance:hover .btn-badge {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .btn-edit {
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+    color: #0D9B76;
+    border: 1px solid #bbf7d0;
+  }
+
+  .btn-edit:hover {
+    background: linear-gradient(135deg, #0D9B76 0%, #0a7a5d 100%);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(13, 155, 118, 0.3);
+  }
+
+  .btn-delete {
+    background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+    color: #ef4444;
+    border: 1px solid #fecaca;
+  }
+
+  .btn-delete:hover {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(239, 68, 68, 0.3);
+  }
+
+  .add-card {
+    width: 320px;
+    background: white;
+    border-radius: 24px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 2px dashed #cbd5e1;
+    min-height: 400px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #fafcff 0%, #ffffff 100%);
+  }
+
+  .add-card:hover {
+    transform: translateY(-8px);
+    border-color: #0D9B76;
+    background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+    box-shadow: 0 25px 45px -12px rgba(13, 155, 118, 0.2);
+  }
+
+  .add-card-content {
+    text-align: center;
+    padding: 40px;
+  }
+
+  .add-icon {
+    font-size: 3rem;
+    color: #cbd5e1;
+    margin-bottom: 16px;
+    transition: all 0.4s ease;
+  }
+
+  .add-card:hover .add-icon {
+    color: #0D9B76;
+    transform: scale(1.1) rotate(90deg);
+  }
+
+  .add-card p {
+    color: #64748b;
+    font-size: 0.95rem;
+    margin: 0;
+    font-weight: 500;
+  }
+
+  /* Animations */
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes slideIn {
+    from {
+      opacity: 0;
+      transform: scale(0.95) translateY(-20px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  .animate-fade-in {
+    animation: fadeIn 0.6s ease-out;
+  }
+
+  .animate-fade-in-up {
+    animation: fadeInUp 0.8s ease-out;
+  }
+
+  .animate-card {
+    animation: fadeInUp 0.5s ease-out;
+    animation-fill-mode: both;
+  }
+
+  .animate-card:nth-child(1) { animation-delay: 0.05s; }
+  .animate-card:nth-child(2) { animation-delay: 0.1s; }
+  .animate-card:nth-child(3) { animation-delay: 0.15s; }
+  .animate-card:nth-child(4) { animation-delay: 0.2s; }
+  .animate-card:nth-child(5) { animation-delay: 0.25s; }
+  .animate-card:nth-child(6) { animation-delay: 0.3s; }
+
+  .modal-animate {
+    animation: slideIn 0.3s ease-out;
+  }
+
+  .animate-item {
+    animation: fadeIn 0.4s ease-out;
+  }
+
+  /* Styles pour la liste des maintenances */
+  .maintenances-list {
+    max-height: 500px;
+    overflow-y: auto;
+  }
+
+  .maintenance-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 15px;
+    border-bottom: 1px solid #e2e8f0;
+    transition: all 0.3s ease;
+    border-radius: 12px;
+    margin-bottom: 4px;
+  }
+
+  .maintenance-item:hover {
+    background: #f8fafc;
+    transform: translateX(4px);
+  }
+
+  .maintenance-info {
+    flex: 1;
+  }
+
+  .maintenance-header {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .maintenance-type {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    transition: transform 0.2s ease;
+  }
+
+  .maintenance-type:hover {
+    transform: scale(1.05);
+  }
+
+  .type-preventive {
+    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+    color: #065f46;
+  }
+
+  .type-corrective {
+    background: linear-gradient(135deg, #fed7aa 0%, #fdba74 100%);
+    color: #92400e;
+  }
+
+  .type-curative {
+    background: linear-gradient(135deg, #bfdbfe 0%, #93c5fd 100%);
+    color: #1e40af;
+  }
+
+  .type-evolutive {
+    background: linear-gradient(135deg, #e9d5ff 0%, #d8b4fe 100%);
+    color: #6b21a5;
+  }
+
+  .maintenance-date {
+    font-size: 0.75rem;
+    color: #64748b;
+  }
+
+  .maintenance-description {
+    margin: 8px 0;
+    color: #334155;
+    line-height: 1.5;
+  }
+
+  .maintenance-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-icon-edit, .btn-icon-delete {
+    padding: 6px 10px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .btn-icon-edit {
+    background: #e6f7ff;
+    color: #0C1F3F;
+  }
+
+  .btn-icon-edit:hover {
+    background: #0C1F3F;
+    color: white;
+    transform: translateY(-2px);
+  }
+
+  .btn-icon-delete {
+    background: #fee2e2;
+    color: #dc2626;
+  }
+
+  .btn-icon-delete:hover {
+    background: #dc2626;
+    color: white;
+    transform: translateY(-2px);
+  }
+
+  .btn-add-maintenance {
+    padding: 10px 24px;
+    background: linear-gradient(135deg, #0D9B76 0%, #0a7a5d 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-add-maintenance:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(13, 155, 118, 0.3);
+  }
+
+  .btn-pulse {
+    animation: pulse 2s infinite;
+  }
+
+  .no-maintenances {
+    text-align: center;
+    padding: 40px;
+    color: #94a3b8;
+  }
+
+  .btn-secondary {
+    padding: 8px 20px;
+    background: #f1f5f9;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    color: #475569;
+    transition: all 0.2s ease;
+  }
+
+  .btn-secondary:hover {
+    background: #e2e8f0;
+    transform: translateY(-1px);
+  }
+
+  /* Modal Styles */
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(12, 31, 63, 0.85);
+    backdrop-filter: blur(8px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+
+  .modal-container {
+    background: white;
+    border-radius: 28px;
+    width: 90%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 28px;
+    border-bottom: 1px solid #edf2f7;
+    background: white;
+    border-radius: 28px 28px 0 0;
+  }
+
+  .modal-title {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: #0C1F3F;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .modal-close {
+    background: #f1f5f9;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #64748b;
+    transition: all 0.2s;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+  }
+
+  .modal-close:hover {
+    background: #fee2e2;
+    color: #ef4444;
+    transform: rotate(90deg);
+  }
+
+  .modal-form {
+    padding: 24px 28px 28px;
+  }
+
+  .form-group {
+    margin-bottom: 20px;
+  }
+
+  .form-group-animate {
+    animation: fadeIn 0.5s ease-out;
+  }
+
+  .form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+    color: #0C1F3F;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .form-control {
+    width: 100%;
+    padding: 12px 16px;
+    border: 2px solid #e2e8f0;
+    border-radius: 14px;
+    font-size: 0.95rem;
+    transition: all 0.3s ease;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .form-control:focus {
+    outline: none;
+    border-color: #0D9B76;
+    box-shadow: 0 0 0 4px rgba(13, 155, 118, 0.1);
+    transform: translateY(-2px);
+  }
+
+  .form-control-file {
+    width: 100%;
+    padding: 8px;
+    border: 2px dashed #cbd5e1;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .form-control-file:hover {
+    border-color: #0D9B76;
+    background: #f8fafc;
+  }
+
+  .image-preview {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    margin-top: 12px;
+    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease;
+  }
+
+  .image-preview:hover {
+    transform: scale(1.05);
+  }
+
+  .error-message {
+    color: #ef4444;
+    font-size: 0.75rem;
+    margin-top: 6px;
+    padding: 4px 8px;
+    background: #fef2f2;
+    border-radius: 8px;
+    border-left: 3px solid #ef4444;
+    animation: slideDown 0.3s ease;
+  }
+
+  @keyframes slideDown {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .char-counter {
+    text-align: right;
+    font-size: 0.7rem;
+    color: #64748b;
+    margin-top: 4px;
+  }
+
+  .form-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 28px;
+  }
+
+  .btn-cancel {
+    padding: 10px 24px;
+    background: #f1f5f9;
+    color: #475569;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 500;
+    font-size: 0.9rem;
+  }
+
+  .btn-cancel:hover {
+    background: #e2e8f0;
+    transform: translateY(-2px);
+  }
+
+  .btn-submit {
+    padding: 10px 28px;
+    background: linear-gradient(135deg, #0D9B76 0%, #0a7a5d 100%);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 600;
+    font-size: 0.9rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(13, 155, 118, 0.4);
+  }
+
+  .btn-submit-glow {
+    animation: glow 2s ease-in-out infinite;
+  }
+
+  @keyframes glow {
+    0%, 100% {
+      box-shadow: 0 0 5px rgba(13, 155, 118, 0.2);
+    }
+    50% {
+      box-shadow: 0 0 20px rgba(13, 155, 118, 0.5);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .resource-list {
+      gap: 20px;
+    }
+    
+    .resource-card, .add-card {
+      width: calc(50% - 20px);
+      min-width: 260px;
+    }
+    
+    .page-title {
+      font-size: 1.8rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .resource-card, .add-card {
+      width: 100%;
+    }
+  }
+</style>
