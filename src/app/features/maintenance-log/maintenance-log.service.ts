@@ -7,7 +7,15 @@ export interface MaintenanceLog {
   typeIntervention: string;
   description: string;
   date: string;
-  ressourceId: number; // ← ajouté
+    dateFin?: string;    // 🔥 AJOUTER - Date de fin (null si non terminée)
+
+  ressourceId: number;
+  recurrence?: number;           // ← AJOUTER
+  uniteRecurrence?: string;      // ← AJOUTER (jours, mois, ans)
+  prochaineMaintenance?: string;
+  technicienId?: string;  // ← AJOUTER CETTE LIGNE
+  numeroTechnicien?: string;  // ← AJOUTER
+  cout?: number; // ← ajouté
 
 }
 
@@ -15,6 +23,9 @@ export interface MaintenanceLog {
   providedIn: 'root'
 })
 export class MaintenanceLogService {
+ getAll(): Observable<MaintenanceLog[]> {
+  return this.http.get<MaintenanceLog[]>(this.baseUrl);
+}
   private baseUrl = 'http://localhost:8085/api/maintenance-logs';
 
   constructor(private http: HttpClient) {}
@@ -36,5 +47,11 @@ export class MaintenanceLogService {
   // 🔹 Supprimer une maintenance
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+
+   // 🔥 AJOUTER CETTE MÉTHODE
+  getById(id: number): Observable<MaintenanceLog> {
+    return this.http.get<MaintenanceLog>(`${this.baseUrl}/${id}`);
   }
 }

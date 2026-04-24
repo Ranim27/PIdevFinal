@@ -9,13 +9,14 @@ import { ResourceEditComponent } from './resource-edit/resource-edit.component';
 @NgModule({
   declarations: [
     ResourceListComponent,
-    ResourceEditComponent
+    ResourceEditComponent,
   ],
   imports: [
     CommonModule,
     ResourceRoutingModule,
     FormsModule,
 
-  ]
+  ],
+ 
 })
 export class ResourceModule { }

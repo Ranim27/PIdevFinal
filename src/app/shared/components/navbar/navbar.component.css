@@ -943,4 +943,36 @@ nav.solid {
     width: calc(100vw - 24px);
     right: -30px;
   }
+/* Correction du badge de notification */
+.notif-wrap {
+  position: relative;
+}
+
+.notif-btn {
+  position: relative;
+}
+
+.notif-badge {
+  position: absolute;
+  top: -8px;
+  right: -12px;
+  background: #ef4444;
+  color: white;
+  border-radius: 50%;
+  min-width: 18px;
+  height: 18px;
+  font-size: 11px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  z-index: 100;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+/* Pour s'assurer que le bouton est en relative */
+.icon-btn {
+  position: relative;
+}
 }

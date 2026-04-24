@@ -2,6 +2,11 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { AuthGuard } from './core/guards/auth.guard';
 import {LandingComponent} from './features/landing/landing.component';
+import { ExpertDashboardComponent } from './features/expert-dashboard/expert-dashboard.component';
+import { TechnicienDashboardComponent } from './features/technicien/technicien-dashboard/technicien-dashboard.component';
+import { PaymentFormComponent } from './features/payment-form/payment-form.component';
+import { PaymentSuccessComponent } from './features/payment-success/payment-success.component';
+
 const routes: Routes = [
 
   // Landing page publique
@@ -71,8 +76,20 @@ const routes: Routes = [
   },
 
 
+
+
+  { path: 'technicien', component: TechnicienDashboardComponent },
+
+
+
+  { path: 'payment/:factureId/:montant', component: PaymentFormComponent },
+
+  { path: 'payment-success', component: PaymentSuccessComponent },
+
+
 { path: 'maintenance-log', loadChildren: () => import('./features/maintenance-log/maintenance-log.module').then(m => m.MaintenanceLogModule) },
 { path: 'resource', loadChildren: () => import('./features/resource/resource.module').then(m => m.ResourceModule) },
+  { path: 'expert-dashboard', component: ExpertDashboardComponent },
 
   { path: '**', redirectTo: '' },
 ];

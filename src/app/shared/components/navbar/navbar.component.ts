@@ -8,6 +8,9 @@ import { LangService, Lang } from '../../../core/services/lang.service';
 import { SoundService } from '../../../core/services/sound.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { UserService } from '../../../core/services/user.service';
+import { DemandeMaintenance } from '../../../features/demande-maintenance/demande-maintenance.service';
+import { HttpClient } from '@angular/common/http';
+
 declare const gsap: any;
 
 export interface Notification {
@@ -58,13 +61,19 @@ export class NavbarComponent implements OnInit, AfterViewInit, OnDestroy {
     private userService: UserService,
     private el: ElementRef,
     private router: Router,
+      private http: HttpClient,  // ← AJOUTER CETTE LIGNE
+
   ) {}
 
   ngOnInit(): void {
     this.authSub = this.authService.authState$.subscribe(() => {
       this.updateAuthState();
+
+          this.loadDemandesPourExpert();
+
     });
     this.updateAuthState();
+
   }
 
   private updateAuthState(): void {
@@ -274,4 +283,85 @@ export class NavbarComponent implements OnInit, AfterViewInit, OnDestroy {
       }, 3000);
     }, 50);
   }
+
+
+
+
+// Vérifier si l'utilisateur est chef d'équipe
+isChefEquipe(): boolean {
+  const user = this.authService.getCurrentUser();
+  return user?.role === 'CHEF_EQUIPE';
+}
+
+
+
+
+
+
+
+// Ajoutez cette méthode dans la classe NavbarComponent
+
+getDashboardLink(): string {
+  const user = this.authService.getCurrentUser();
+  const role = user?.role;
+  
+  if (role === 'CHEF_EQUIPE') {
+    return '/ressources';
+  } else if (role === 'EXPERT') {
+    return '/expert-dashboard';
+  } else if (role === 'MEMBRE_EQUIPE') {
+    return '/technicien';
+  } else if (role === 'MODERATEUR') {
+    return '/expert-dashboard';
+  }
+  return '/';
+}
+
+
+
+
+
+
+
+
+
+
+
+demandesEnAttente: number = 0;
+notificationsCount: number = 0;  // ← NOUVELLE VARIABLE pour le badge
+loadDemandesPourExpert(): void {
+  const userStr = localStorage.getItem('cv_user');
+  let role = null;
+  
+  if (userStr) {
+    try {
+      const user = JSON.parse(userStr);
+      role = user?.role;
+      console.log('👤 Rôle depuis cv_user:', role);
+    } catch(e) {
+      console.error('Erreur parsing user:', e);
+    }
+  }
+  
+  if (role === 'EXPERT' || role === 'MODERATEUR') {
+    console.log('✅ Accès autorisé, chargement des demandes...');
+    this.http.get<DemandeMaintenance[]>('http://localhost:8085/api/demandes-maintenance/en-attente')
+      .subscribe({
+        next: (demandes: DemandeMaintenance[]) => {
+          console.log('📋 Demandes reçues:', demandes);
+          console.log('📊 Nombre de demandes:', demandes.length);
+          this.demandesEnAttente = demandes.length;
+          this.notificationsCount = this.demandesEnAttente;
+          console.log('🔔 notificationsCount mis à jour:', this.notificationsCount);
+        },
+        error: (err: any) => {
+          console.error('❌ Erreur API:', err);
+          console.error('Détails erreur:', err.message);
+        }
+      });
+  } else {
+    console.log('❌ Rôle non autorisé:', role);
+  }
+}
+
 }

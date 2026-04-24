@@ -14,11 +14,14 @@ import { LandingComponent } from './features/landing/landing.component';
 import { ResourceListComponent } from './features/resource/resource-list/resource-list.component';  // 👈 ajouter
 import { ResourceEditComponent } from './features/resource/resource-edit/resource-edit.component';
 import { ResourceModule } from './features/resource/resource.module';
+import { ExpertDashboardComponent } from './features/expert-dashboard/expert-dashboard.component';
 
 @NgModule({
   declarations: [
     AppComponent,
     LandingComponent,
+    ExpertDashboardComponent,
+    
     
   ],
   imports: [

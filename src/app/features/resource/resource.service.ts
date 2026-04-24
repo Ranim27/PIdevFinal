@@ -9,7 +9,17 @@ export interface Resource {
   etat: string;
   valeur: number;
   dureeVieEstimee: number;
+  dateAchat?: string;  // ← À AJOUTER
   imageUrl?: string;  // ← champ pour ton image
+  dernierAlerte?: string;
+  statut?: string;        // DISPONIBLE, OCCUPE, EN_MAINTENANCE
+  occupePar?: string;
+  dateDebutOccupation?: string;
+  dateFinOccupation?: string;
+  matricule?: string;  // ← AJOUTER CETTE LIGNE
+  // ← AJOUTE CETTE LIGNE
+
+  // ← À AJOUTER (date de la dernière alerte)
 
 }
 
@@ -17,6 +27,9 @@ export interface Resource {
   providedIn: 'root'
 })
 export class ResourceService {
+  getResources() {
+    throw new Error('Method not implemented.');
+  }
   
 
   private apiUrl = 'http://localhost:8085/api/ressources';
@@ -26,6 +39,12 @@ export class ResourceService {
   getAll(): Observable<Resource[]> {
     return this.http.get<Resource[]>(this.apiUrl);
   }
+
+  // Dans resource.service.ts, ajoutez cette méthode :
+
+getById(id: number): Observable<Resource> {
+  return this.http.get<Resource>(`${this.apiUrl}/${id}`);
+}
 
  // 🔹 pour JSON (ancien code)
 create(resource: Resource): Observable<Resource> {
@@ -81,4 +100,19 @@ getImageUrl(imageUrl?: string): string {
   
   return `http://localhost:8085/api/images/${imageUrl}`;
 }
+
+
+
+
+predictPanne(id: number): Observable<any> {
+  return this.http.get(`${this.apiUrl}/${id}/predict`);
+}
+
+
+
+updateWithImage(id: number, formData: FormData): Observable<Resource> {
+    return this.http.put<Resource>(`${this.apiUrl}/${id}`, formData);
+}
+
+
 }
