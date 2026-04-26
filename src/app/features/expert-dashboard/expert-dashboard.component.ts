@@ -1752,4 +1752,57 @@ modifierPredictionIA(): void {
   this.showMaintenanceForm = true;
 }
 
+
+
+
+
+
+getUrgenceColor(urgence: string): string {
+  switch(urgence) {
+    case 'CRITIQUE': return '#ef4444';
+    case 'HAUTE': return '#f97316';
+    case 'MOYENNE': return '#eab308';
+    case 'BASSE': return '#10b981';
+    default: return '#0D9B76';
+  }
+}
+
+
+
+
+// Ajoutez cette méthode vers la fin de votre classe, avant la dernière accolade
+utiliserDiagnostic() {
+  if (this.diagnosticResultat && this.maintenanceSelectionnee) {
+    // Remplir la prédiction IA avec toutes les propriétés requises
+    this.iaPredictionActuelle = {
+      description: this.diagnosticResultat.probleme,
+      type_intervention: "Corrective",
+      duree_heures: parseInt(this.diagnosticResultat.dureeEstimee) || 2,
+      duree_formatee: this.diagnosticResultat.dureeEstimee || "2 heures",
+      taux_horaire: 25,
+      cout_main_oeuvre: this.diagnosticResultat.coutEstime || 200,
+      prime: 50,
+      cout_total: (this.diagnosticResultat.coutEstime || 200) + 50,
+      success: true,
+      mot_cle_trouve: "diagnostic_photo"
+    };
+    
+    // Afficher la prédiction
+    this.showIaPrediction = true;
+    this.showIaDecision = true;
+    
+    // Sélectionner la demande
+    this.selectedDemande = this.maintenanceSelectionnee;
+    
+    // Fermer le modal
+    this.closeDiagnosticModal();
+  }
+}
+
+// Ajoutez cette méthode dans votre classe ExpertDashboardComponent
+removeDiagnosticImage() {
+  this.diagnosticImageFile = null;
+  this.diagnosticImagePreview = null;
+  this.diagnosticResultat = null;
+}
 }

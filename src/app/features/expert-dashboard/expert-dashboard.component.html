@@ -1,485 +1,297 @@
+<!-- Conteneur principal -->
 <div class="expert-dashboard">
   
-  <!-- ========== STATISTIQUES ========== -->
-  <div class="dashboard-stats">
-    <div class="stat-card" (click)="afficherDemandes()" [class.active]="showDemandes">
-      <div class="stat-icon">📋</div>
-      <div class="stat-info">
-        <h3>{{ demandesEnAttente.length }}</h3>
-        <p>Demandes en attente</p>
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div class="logo-area">
+      <div class="logo-icon">🔧</div>
+      <span class="logo-text">Expert<span>Maintenance</span></span>
+    </div>
+    <div class="header-stats">
+      <div class="stat-pill" (click)="afficherDemandes()" [class.active]="showDemandes">
+        <span class="pill-icon">📋</span>
+        <span class="pill-value">{{ demandesEnAttente.length }}</span>
+        <span class="pill-label">En attente</span>
+      </div>
+      <div class="stat-pill" (click)="afficherHistorique()" [class.active]="showHistorique">
+        <span class="pill-icon">✅</span>
+        <span class="pill-value">{{ maintenancesTerminees.length }}</span>
+        <span class="pill-label">Terminées</span>
+      </div>
+      <div class="stat-pill">
+        <span class="pill-icon">📊</span>
+        <span class="pill-value">{{ demandes.length }}</span>
+        <span class="pill-label">Total</span>
       </div>
     </div>
-    
-    <div class="stat-card completed" (click)="afficherHistorique()" [class.active]="showHistorique">
-      <div class="stat-icon">✅</div>
-      <div class="stat-info">
-        <h3>{{ maintenancesTerminees.length }}</h3>
-        <p>Maintenances effectuées</p>
-      </div>
-    </div>
-    
-    <div class="stat-card total">
-      <div class="stat-icon">📊</div>
-      <div class="stat-info">
-        <h3>{{ demandes.length }}</h3>
-        <p>Total demandes</p>
-      </div>
+    <div class="user-area">
+      <div class="user-avatar">👨‍🔧</div>
     </div>
   </div>
 
-  <!-- ========== CONTENU PRINCIPAL ========== -->
-  <div class="dashboard-content">
+  <!-- ZONE DE FOCUS -->
+  <div class="focus-view">
     
-    <!-- ========== SECTION 1 : DEMANDES EN ATTENTE ========== -->
-    <div *ngIf="showDemandes" class="demandes-list">
-      <div class="section-header">
-        <h2>📋 Demandes de maintenance</h2>
-      </div>
+    <!-- VUE DEMANDES -->
+    <div *ngIf="showDemandes" class="focus-container">
       
-      <!-- Wrapper pour chaque demande -->
-      <div *ngFor="let demande of demandesEnAttente" class="demande-wrapper">
-        
-        <!-- Carte demande -->
-        <div class="demande-card" [class.selected]="selectedDemande?.id === demande.id" (click)="selectionnerDemande(demande)">
-          <div class="demande-header">
-            <div class="ressource-preview">
-              <div class="preview-image">
-                <img *ngIf="demande.ressourceImageUrl" [src]="resourceService.getImageUrl(demande.ressourceImageUrl)" alt="{{ demande.ressourceNom }}">
-                <div *ngIf="!demande.ressourceImageUrl" class="preview-placeholder">📦</div>
-              </div>
-              <div class="preview-info">
-                <h4>{{ demande.ressourceNom || getNomRessource(demande.ressourceId) }}</h4>
-                <p class="matricule">
-                  <span class="matricule-label">📝 Matricule:</span>
-                  <strong class="matricule-value">{{ demande.ressourceMatricule || 'Non défini' }}</strong>
-                </p>
-                <p class="type">🔧 Type: {{ demande.ressourceType || getTypeRessource(demande.ressourceId) }}</p>
-              </div>
+      <!-- Carte principale -->
+      <div class="hero-card" *ngIf="selectedDemande">
+        <div class="hero-content">
+          <div class="hero-header">
+            <div class="hero-badge" [class]="selectedDemande.urgence.toLowerCase()">
+              {{ selectedDemande.urgence === 'BASSE' ? 'Priorité Basse' : 
+                 selectedDemande.urgence === 'MOYENNE' ? 'Priorité Moyenne' : 
+                 selectedDemande.urgence === 'HAUTE' ? 'Priorité Haute' : 'Urgence Critique' }}
             </div>
-            <span class="urgence-badge" [class]="demande.urgence">
-              {{ demande.urgence === 'BASSE' ? '🟢 Basse' : 
-                 demande.urgence === 'MOYENNE' ? '🟡 Moyenne' : 
-                 demande.urgence === 'HAUTE' ? '🟠 Haute' : '🔴 Critique' }}
-            </span>
+            <div class="hero-id">#{{ selectedDemande.id }}</div>
           </div>
           
-          <div class="demande-body">
-            <p class="motif"><strong>📝 Motif :</strong> {{ demande.motif }}</p>
-            <p><strong>👤 Demandé par :</strong> Chef d'équipe</p>
-            <p><strong>📅 Date de la demande :</strong> {{ demande.dateDemande | date:'dd/MM/yyyy à HH:mm' }}</p>
-            <p *ngIf="demande.dateRemiseSouhaitee" class="date-souhaitee">
-              <strong>📅 Date de remise souhaitée :</strong> {{ demande.dateRemiseSouhaitee | date:'dd/MM/yyyy' }}
-            </p>
-          </div>
-          
-          <div class="demande-footer">
-            <button class="btn-ia" (click)="analyserImagePanne(demande); $event.stopPropagation()">
-              🤖 Analyser avec IA
-            </button>
-            <button class="btn-traiter" (click)="prendreEnCharge(demande); $event.stopPropagation()">
-              🔧 Prendre en charge
-            </button> 
-            <button class="btn-message" (click)="ouvrirChat(demande); $event.stopPropagation()">
-              💬 Discuter
-            </button>
-          </div>
-        </div>
-        
-        <!-- Panneau IA Décision (sous la carte sélectionnée) -->
-        <div *ngIf="selectedDemande?.id === demande.id && showIaDecision && iaDecisionData" class="ia-decision-container">
-
-
-
-
-
-
-
-<!-- Carte de prédiction IA (durée + coût) -->
-<div *ngIf="showIaPrediction && selectedDemande" class="ia-prediction-card">
-  <div class="ia-header">
-    <span class="ia-icon">🤖</span>
-    <h3>IA - Prédiction durée & coût</h3>
-  </div>
-  
-  <div *ngIf="isLoadingPrediction" class="ia-loading">
-    <div class="spinner"></div>
-    <p>Analyse de la panne en cours...</p>
-  </div>
-  
-  <div *ngIf="!isLoadingPrediction && iaPredictionActuelle" class="ia-content">
-    <p class="description-analysed">📝 "{{ iaPredictionActuelle.description }}"</p>
-    
-    <div class="prediction-item">
-      <span class="label">📋 Type détecté:</span>
-      <span class="value type-badge" [ngClass]="{
-        'type-preventive': iaPredictionActuelle.type_intervention === 'Préventive',
-        'type-corrective': iaPredictionActuelle.type_intervention === 'Corrective',
-        'type-curative': iaPredictionActuelle.type_intervention === 'Curative',
-        'type-evolutive': iaPredictionActuelle.type_intervention === 'Évolutive'
-      }">{{ iaPredictionActuelle.type_intervention }}</span>
-    </div>
-    
-    <div class="prediction-item">
-      <span class="label">⏱️ Durée estimée:</span>
-      <span class="value">{{ iaPredictionActuelle.duree_formatee }}</span>
-    </div>
-    
-    <div class="prediction-item">
-      <span class="label">💰 Main d'œuvre ({{ iaPredictionActuelle.taux_horaire }}€/h):</span>
-      <span class="value">{{ iaPredictionActuelle.cout_main_oeuvre }}€</span>
-    </div>
-    
-    <div class="prediction-item">
-      <span class="label">🏆 Prime:</span>
-      <span class="value">+{{ iaPredictionActuelle.prime }}€</span>
-    </div>
-    
-    <div class="prediction-total">
-      <span class="label">💰 TOTAL À FACTURER:</span>
-      <span class="total-value">{{ iaPredictionActuelle.cout_total }}€</span>
-    </div>
-    
-    <div class="ia-actions">
-      <button class="btn-accept" (click)="accepterPredictionIA()">
-        ✅ Accepter la prédiction
-      </button>
-      
-    </div>
-  </div>
-</div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-          <div class="ia-decision-card">
-            <div class="ia-card-header">
-              <h4>🤖 Décision IA - {{ getNomRessource(selectedDemande?.ressourceId) }}</h4>
-              <button class="ia-close" (click)="annulerSelection()">✕</button>
-            </div>
-            
-            <div class="ia-result" [class.result-reparer]="iaDecisionData.recommendation === 'RÉPARER'" [class.result-remplacer]="iaDecisionData.recommendation === 'REMPLACER'">
-              <div class="result-icon">{{ iaDecisionData.recommendation === 'RÉPARER' ? '🔧' : '🔄' }}</div>
-              <div class="result-text">
-                <div class="result-title">{{ iaDecisionData.recommendation }}</div>
-                <div class="result-ratio">Ratio coût/valeur : <strong>{{ iaDecisionData.ratio }}%</strong></div>
+          <div class="hero-main">
+            <div class="hero-image-section">
+              <div class="hero-large-image">
+                <img *ngIf="selectedDemande.ressourceImageUrl" [src]="resourceService.getImageUrl(selectedDemande.ressourceImageUrl)" alt="">
+                <div *ngIf="!selectedDemande.ressourceImageUrl" class="image-placeholder-large">📦</div>
               </div>
             </div>
             
-            <div class="ia-justification">
-              <div class="justif-title">📝 Justification</div>
-              <p>{{ iaDecisionData.justification }}</p>
-            </div>
-            
-            <div class="ia-gain" [class.gain-positif]="iaDecisionData.gain > 0" [class.gain-negatif]="iaDecisionData.gain < 0">
-              <span class="gain-icon">{{ iaDecisionData.gain > 0 ? '💰' : '⚠️' }}</span>
-              <span class="gain-text">{{ iaDecisionData.gainMessage }}</span>
-            </div>
-            
-            <details class="ia-details">
-              <summary>📊 Voir les détails du calcul</summary>
-              <pre>{{ iaDecisionData.details }}</pre>
-            </details>
-            
-            <div class="ia-buttons">
-              <button class="btn-reparer" (click)="choisirReparer()">🔧 RÉPARER</button>
-              <button class="btn-remplacer" (click)="choisirRemplacer()">🔄 REMPLACER</button>
-            </div>
-          </div>
-        </div>
-        
-        <!-- Formulaire Maintenance (sous le panneau IA) -->
-        <div *ngIf="selectedDemande?.id === demande.id && showMaintenanceForm" class="maintenance-form-container">
-          <div class="maintenance-form-card">
-            <div class="form-header">
-              <h4>🔧 Enregistrer la maintenance</h4>
-              <button class="close-btn" (click)="annulerSelection()">✕</button>
-            </div>
-            
-            <form (ngSubmit)="sauvegarderMaintenance()" class="maintenance-form">
-              <div class="form-group">
-                <label>Type d'intervention *</label>
-                <select [(ngModel)]="selectedMaintenance.typeIntervention" name="typeIntervention" required>
-                  <option value="">Sélectionner un type</option>
-                  <option value="Préventive">Préventive</option>
-                  <option value="Corrective">Corrective</option>
-                  <option value="Curative">Curative</option>
-                  <option value="Évolutive">Évolutive</option>
-                </select>
-              </div>
-              
-              <div class="form-group">
-                <label>Description *</label>
-                <textarea [(ngModel)]="selectedMaintenance.description" name="description" rows="3" required placeholder="Décrivez l'intervention..."></textarea>
-              </div>
-              
-              <div class="form-group">
-                <label>Date et heure *</label>
-                <input type="datetime-local" [(ngModel)]="selectedMaintenance.date" name="date" required>
-              </div>
-              
-              <!-- 🔥 SÉLECTION DU TECHNICIEN (AJOUTÉ) -->
-              <div class="form-group">
-                <label>👨‍🔧 Assigner à un technicien *</label>
-                <select [(ngModel)]="selectedMaintenance.technicienId" name="technicienId" required>
-                  <option value="">-- Sélectionner un technicien --</option>
-                  <option *ngFor="let tech of techniciens" [value]="tech.userId">
-                    {{ tech.nom }} - {{ tech.email }}
-                  </option>
-                </select>
-                <small class="text-muted">Le technicien recevra une notification</small>
-              </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label>Numéro technicien</label>
-                  <input type="text" [(ngModel)]="selectedMaintenance.numeroTechnicien" name="numeroTechnicien" placeholder="TECH-001">
-                </div>
-                <div class="form-group">
-                  <label>Coût (€)</label>
-                  <input type="number" [(ngModel)]="selectedMaintenance.cout" name="cout" placeholder="0">
+            <div class="hero-details">
+              <div class="hero-matricule-card">
+                <div class="matricule-icon">🔖</div>
+                <div class="matricule-content">
+                  <span class="matricule-label">MATRICULE</span>
+                  <span class="matricule-value">{{ selectedDemande.ressourceMatricule || 'Non défini' }}</span>
                 </div>
               </div>
               
-              <div class="form-actions">
-                <button type="button" class="btn-cancel" (click)="annulerSelection()">Annuler</button>
-                <button type="submit" class="btn-submit">💾 Enregistrer</button>
+              <div class="resource-type-box">
+                <span class="type-icon">🔧</span>
+                <span class="type-name">{{ selectedDemande.ressourceType || getTypeRessource(selectedDemande.ressourceId) }}</span>
               </div>
-            </form>
+              
+              <div class="hero-motif">
+                <span class="motif-label">📝 Motif de la panne</span>
+                <p class="motif-text">{{ selectedDemande.motif }}</p>
+              </div>
+              
+              <div class="hero-meta">
+                <div class="meta-block">
+                  <span class="meta-icon">👤</span>
+                  <div>
+                    <span class="meta-label">Demandé par</span>
+                    <span class="meta-value">Chef d'équipe</span>
+                  </div>
+                </div>
+                <div class="meta-block">
+                  <span class="meta-icon">📅</span>
+                  <div>
+                    <span class="meta-label">Date demande</span>
+                    <span class="meta-value">{{ selectedDemande.dateDemande | date:'dd/MM/yyyy' }}</span>
+                  </div>
+                </div>
+                <div class="meta-block" *ngIf="selectedDemande.dateRemiseSouhaitee">
+                  <span class="meta-icon">🎯</span>
+                  <div>
+                    <span class="meta-label">Souhaitée pour</span>
+                    <span class="meta-value">{{ selectedDemande.dateRemiseSouhaitee | date:'dd/MM/yyyy' }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="hero-actions">
+            <button class="action-primary" (click)="analyserImagePanne(selectedDemande)">
+              <span>🤖</span> Analyser avec IA
+            </button>
+            <button class="action-secondary" (click)="prendreEnCharge(selectedDemande)">
+              <span>🔧</span> Prendre en charge
+            </button>
+            <button class="action-tertiary" (click)="ouvrirChat(selectedDemande)">
+              <span>💬</span> Discuter
+            </button>
           </div>
         </div>
-        
       </div>
       
-      <div *ngIf="demandesEnAttente.length === 0" class="empty-state">
-        <p>📭 Aucune demande de maintenance en attente</p>
+      <!-- Carte d'accueil moderne -->
+      <div class="welcome-card-modern" *ngIf="!selectedDemande && demandesEnAttente.length > 0">
+        <div class="welcome-orb">
+          <span class="welcome-emoji">👆</span>
+        </div>
+        <h3>Sélectionnez une demande</h3>
+        <p>Cliquez sur une carte ci-dessous pour voir les détails et commencer l'analyse</p>
+        <div class="welcome-hint">
+          <span>💡</span>
+          <span>{{ demandesEnAttente.length }} demande(s) en attente de traitement</span>
+        </div>
       </div>
+      
+      <!-- Miniatures modernes -->
+      <div class="thumbnails-section" *ngIf="demandesEnAttente.length > 0">
+        <div class="thumbnails-header">
+          <span class="thumbnails-icon">📋</span>
+          <span class="thumbnails-title">Demandes en attente</span>
+          <span class="thumbnails-count">{{ demandesEnAttente.length }}</span>
+        </div>
+        
+        <div class="thumbnails-grid">
+          <div *ngFor="let demande of demandesEnAttente" 
+               class="thumbnail-card-modern" 
+               [class.active]="selectedDemande?.id === demande.id"
+               (click)="selectionnerDemande(demande)">
+            <div class="thumbnail-urgence" [class]="demande.urgence.toLowerCase()"></div>
+            <div class="thumbnail-image-modern">
+              <img *ngIf="demande.ressourceImageUrl" [src]="resourceService.getImageUrl(demande.ressourceImageUrl)" alt="">
+              <div *ngIf="!demande.ressourceImageUrl" class="thumbnail-placeholder-modern">🔧</div>
+            </div>
+            <div class="thumbnail-content">
+              <div class="thumbnail-matricule-modern">{{ demande.ressourceMatricule || 'N/A' }}</div>
+              <div class="thumbnail-type-modern">{{ demande.ressourceType || getTypeRessource(demande.ressourceId) }}</div>
+              <div class="thumbnail-date-modern">{{ demande.dateDemande | date:'dd/MM/yyyy' }}</div>
+            </div>
+            <div class="thumbnail-arrow">→</div>
+          </div>
+        </div>
+      </div>
+      
+      <div *ngIf="demandesEnAttente.length === 0" class="empty-focus">
+        <div class="empty-orb">🎉</div>
+        <h3>Aucune demande en attente</h3>
+        <p>Toutes les demandes ont été traitées</p>
+      </div>
+      
     </div>
     
-    <!-- ========== SECTION 2 : HISTORIQUE ========== -->
-    <!-- expert-dashboard.component.html -->
-<!-- expert-dashboard.component.html -->
-<!-- Section Historique complète avec boutons Modifier/Supprimer -->
-
-<div *ngIf="showHistorique" class="historique-section">
-  <div class="section-header">
-    <h2>✅ Historique des interventions terminées</h2>
-    <span class="badge">{{ maintenancesTerminees.length }} interventions</span>
-    <button class="close-btn" (click)="afficherDemandes()">✕</button>
-  </div>
-
-  <!-- Liste des interventions -->
-  <div *ngIf="maintenancesTerminees.length > 0; else emptyHistorique">
-    <div *ngFor="let intervention of maintenancesTerminees" class="historique-card">
-      
-      <!-- En-tête avec les infos principales -->
-      <div class="card-header">
-        <div class="ressource-info">
-          <h3>{{ intervention.ressourceNom }}</h3>
-          <span class="type-badge" [ngClass]="{
-            'type-preventive': intervention.typeIntervention === 'Préventive',
-            'type-corrective': intervention.typeIntervention === 'Corrective',
-            'type-curative': intervention.typeIntervention === 'Curative',
-            'type-evolutive': intervention.typeIntervention === 'Évolutive'
-          }">{{ intervention.typeIntervention }}</span>
-        </div>
-        <div class="date-info">
-          <span>📅 {{ intervention.dateFin | date:'dd/MM/yyyy HH:mm' }}</span>
-        </div>
+    <!-- VUE HISTORIQUE -->
+    <div *ngIf="showHistorique" class="timeline-focus">
+      <div class="timeline-header">
+        <h2>📜 Historique des interventions</h2>
+        <button class="close-timeline" (click)="afficherDemandes()">✕</button>
       </div>
       
-      <!-- Corps avec les détails -->
-      <div class="card-body">
-        <p class="motif">
-          <strong>📝 Motif:</strong> {{ intervention.motif || 'Non spécifié' }}
-        </p>
-        <p class="description" *ngIf="intervention.description">
-          <strong>🔧 Description:</strong> {{ intervention.description }}
-        </p>
-        <div class="details-grid">
-          <span *ngIf="intervention.dureeHeures" class="detail">
-            <strong>⏱️ Durée:</strong> {{ intervention.dureeHeures }} heures
-          </span>
-          <span *ngIf="intervention.cout" class="detail">
-            <strong>💰 Coût:</strong> {{ intervention.cout }} €
-          </span>
-          <span class="detail">
-            <strong>👨‍🔧 Technicien:</strong> {{ intervention.technicienId?.substring(0, 8) }}...
-          </span>
-        </div>
-      </div>
-      
-      <!-- Boutons d'action -->
-      <div class="card-actions">
-        <button class="btn-edit" (click)="editMaintenance(intervention)">
-          ✏️ Modifier
-        </button>
-        <button class="btn-delete" (click)="supprimerIntervention(intervention, $event)">
-          🗑️ Supprimer
-        </button>
-      </div>
-      
-    </div>
-  </div>
-  
-  <ng-template #emptyHistorique>
-    <div class="empty-state">
-      <div class="empty-icon">📭</div>
-      <p>Aucune intervention terminée pour le moment</p>
-      <small>Les interventions terminées par les techniciens apparaîtront ici</small>
-    </div>
-  </ng-template>
-</div>
-
-  <!-- ========== MODALS ========== -->
-  
-  <!-- MODAL MODIFICATION MAINTENANCE -->
-  <div *ngIf="showMaintenanceForm" class="modal-overlay" (click)="closeMaintenanceModal()">
-    <div class="modal-container" style="max-width: 550px;" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3 class="modal-title">{{ selectedMaintenance.id === 0 ? '➕ Ajouter une maintenance' : '✏️ Modifier la maintenance' }}</h3>
-        <button class="modal-close" (click)="closeMaintenanceModal()">&times;</button>
-      </div>
-      <form (ngSubmit)="sauvegarderMaintenance()" class="modal-form">
-        <div class="form-group"><label>Type d'intervention *</label><select [(ngModel)]="selectedMaintenance.typeIntervention" name="typeIntervention" class="form-control" required><option value="">Sélectionner un type</option><option value="Préventive">Préventive</option><option value="Corrective">Corrective</option><option value="Curative">Curative</option><option value="Évolutive">Évolutive</option></select><div *ngIf="maintenanceErrors.typeIntervention" class="error-message">{{ maintenanceErrors.typeIntervention }}</div></div>
-        <div class="form-group"><label>Description *</label><textarea [(ngModel)]="selectedMaintenance.description" name="description" class="form-control" rows="3" required placeholder="Décrivez l'intervention..."></textarea><div *ngIf="maintenanceErrors.description" class="error-message">{{ maintenanceErrors.description }}</div></div>
-        <div class="form-group"><label>Date et heure *</label><input type="datetime-local" [(ngModel)]="selectedMaintenance.date" name="date" class="form-control" required><div *ngIf="maintenanceErrors.date" class="error-message">{{ maintenanceErrors.date }}</div></div>
-        
-        <!-- 🔥 SÉLECTION DU TECHNICIEN -->
-        <div class="form-group">
-          <label>👨‍🔧 Assigner à un technicien *</label>
-          <select [(ngModel)]="selectedMaintenance.technicienId" name="technicienId" class="form-control" required>
-            <option value="">-- Sélectionner un technicien --</option>
-            <option *ngFor="let tech of techniciens" [value]="tech.userId">
-              {{ tech.nom }} - {{ tech.email }}
-            </option>
-          </select>
-          <small class="text-muted">Le technicien recevra une notification</small>
-        </div>
-        
-        <div class="form-group"><label>Numéro technicien</label><input type="text" [(ngModel)]="selectedMaintenance.numeroTechnicien" name="numeroTechnicien" placeholder="TECH-001" class="form-control"></div>
-        <div class="form-actions"><button type="button" class="btn-cancel" (click)="closeMaintenanceModal()">Annuler</button><button type="submit" class="btn-submit">💾 Enregistrer</button></div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL LISTE DES MAINTENANCES -->
-  <div *ngIf="showMaintenanceListModal" class="modal-overlay" (click)="closeMaintenanceListModal()">
-    <div class="modal-container modal-animate" style="max-width: 800px;" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3 class="modal-title">🔧 Maintenances - {{ selectedResourceForMaintenance?.nom }}</h3>
-        <button class="btn-ia-analyse" (click)="selectedResourceForMaintenance && analyserRemplacerAvecRessource(selectedResourceForMaintenance); $event.stopPropagation()" style="background: linear-gradient(135deg, #7c3aed, #5b21b6); color: white; border: none; padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 12px; font-weight: 500;">🤖 IA - Réparer vs Remplacer</button>
-        <button class="modal-close" (click)="closeMaintenanceListModal()">&times;</button>
-      </div>
-      <div class="modal-body" style="padding: 20px;">
-        <div style="margin-bottom: 20px; text-align: right;"><button class="btn-add-maintenance btn-pulse" (click)="openAddMaintenanceFromList()">+ Nouvelle maintenance</button></div>
-        <div class="maintenances-list">
-          <div *ngFor="let maint of maintenances" class="maintenance-item animate-item">
-            <div class="maintenance-info">
-              <div class="maintenance-header"><span class="maintenance-type" [ngClass]="{'type-preventive': maint.typeIntervention === 'Préventive', 'type-corrective': maint.typeIntervention === 'Corrective', 'type-curative': maint.typeIntervention === 'Curative', 'type-evolutive': maint.typeIntervention === 'Évolutive'}">{{ maint.typeIntervention }}</span><span class="maintenance-date">{{ maint.date | date:'dd/MM/yyyy HH:mm' }}</span></div>
-              <div class="maintenance-description">{{ maint.description }}</div>
-              <div class="maintenance-details" *ngIf="maint.numeroTechnicien || maint.cout"><span *ngIf="maint.numeroTechnicien">👤 TECH: {{ maint.numeroTechnicien }}</span><span *ngIf="maint.cout">💰 {{ maint.cout }} €</span></div>
+      <div class="timeline-scroll">
+        <div *ngFor="let intervention of maintenancesTerminees" class="timeline-card">
+          <div class="timeline-dot"></div>
+          <div class="timeline-content">
+            <div class="timeline-head">
+              <span class="timeline-name">{{ intervention.ressourceNom }}</span>
+              <span class="timeline-date">{{ intervention.dateFin | date:'dd/MM/yyyy' }}</span>
             </div>
-            <div class="maintenance-actions"><button class="btn-icon-edit" (click)="editMaintenanceFromList(maint, $event)" title="Modifier">✏️</button><button class="btn-icon-delete" (click)="deleteMaintenanceFromList(maint.id!, $event)" title="Supprimer">🗑️</button><button class="btn-icon-ia" (click)="ouvrirDiagnosticIA(maint, $event)" title="Diagnostic IA">🤖</button></div>
+            <div class="timeline-type" [class]="intervention.typeIntervention?.toLowerCase()">{{ intervention.typeIntervention }}</div>
+            <div class="timeline-desc">{{ intervention.motif | slice:0:60 }}</div>
+            <div class="timeline-cost" *ngIf="intervention.cout">💰 {{ intervention.cout }}€</div>
+            <div class="timeline-actions">
+              <button class="timeline-edit" (click)="editMaintenance(intervention)">✏️</button>
+              <button class="timeline-delete" (click)="supprimerIntervention(intervention, $event)">🗑️</button>
+            </div>
           </div>
-          <div *ngIf="maintenances.length === 0" class="no-maintenances"><p>Aucune maintenance enregistrée pour cette ressource</p></div>
         </div>
       </div>
-      <div class="modal-footer" style="padding: 15px 20px; border-top: 1px solid #e2e8f0; text-align: right;"><button class="btn-secondary" (click)="closeMaintenanceListModal()">Fermer</button></div>
+      
+      <div *ngIf="maintenancesTerminees.length === 0" class="empty-focus">
+        <div class="empty-orb">📭</div>
+        <h3>Historique vide</h3>
+        <p>Aucune intervention terminée pour le moment</p>
+      </div>
     </div>
+
   </div>
 
-  <!-- MODAL DIAGNOSTIC IA -->
+  <!-- MODALS -->
   <div *ngIf="showDiagnosticModal" class="modal-overlay" (click)="closeDiagnosticModal()">
-    <div class="modal-container" style="max-width: 500px;" (click)="$event.stopPropagation()">
-      <div class="modal-header" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);"><h3 class="modal-title" style="color: white;">🤖 Diagnostic IA</h3><button class="modal-close" (click)="closeDiagnosticModal()" style="color: white;">&times;</button></div>
-      <div class="modal-body" style="padding: 20px;"><p><strong>Maintenance :</strong> {{ maintenanceSelectionnee?.description }}</p><div class="form-group"><label>📸 Photo de la panne :</label><input type="file" (change)="onDiagnosticImageSelected($event)" accept="image/*" class="form-control-file"><img *ngIf="diagnosticImagePreview" [src]="diagnosticImagePreview" class="diagnostic-preview"></div><button class="btn-analyse" (click)="analyserImageCloudinary()" [disabled]="!diagnosticImageFile">🔍 Analyser l'image</button><div *ngIf="diagnosticResultat" class="diagnostic-resultat"><div class="diagnostic-probleme"><strong>⚠️ Problème détecté :</strong><p>{{ diagnosticResultat.probleme }}</p></div><div class="diagnostic-solution"><strong>🔧 Solution proposée :</strong><p>{{ diagnosticResultat.solution }}</p></div></div></div>
+    <div class="modal-orb" (click)="$event.stopPropagation()">
+      <div class="modal-orb-header">
+        <span>🤖 Diagnostic IA</span>
+        <button class="orb-close" (click)="closeDiagnosticModal()">✕</button>
+      </div>
+      <div class="modal-orb-body">
+        <div class="orb-upload" (click)="fileInput.click()">
+          <input type="file" #fileInput (change)="onDiagnosticImageSelected($event)" accept="image/*" style="display: none;">
+          <div *ngIf="!diagnosticImagePreview" class="orb-placeholder">
+            <span>📷</span>
+            <p>Cliquez pour télécharger une photo</p>
+          </div>
+          <img *ngIf="diagnosticImagePreview" [src]="diagnosticImagePreview" class="orb-preview">
+        </div>
+        <button class="orb-analyse" (click)="analyserImageCloudinary()" [disabled]="!diagnosticImageFile">🔍 Analyser</button>
+        <div *ngIf="diagnosticResultat" class="orb-result">
+          <div class="orb-probleme">⚠️ {{ diagnosticResultat.probleme }}</div>
+          <div class="orb-solution">🔧 {{ diagnosticResultat.solution }}</div>
+          <button class="orb-use" (click)="utiliserDiagnostic()">✅ Utiliser</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- MODAL CHAT -->
   <div *ngIf="showChatModal" class="modal-overlay" (click)="fermerChat()">
-    <div class="chat-modal-container" (click)="$event.stopPropagation()">
-      <div class="chat-modal-header">
-        <div class="chat-user-info">
-          <div class="chat-avatar">🔧</div>
-          <div class="chat-user-details">
-            <h3>Discussion avec le Chef d'équipe</h3>
-            <p *ngIf="selectedDemandeForChat">Demande #{{ selectedDemandeForChat.id }} - {{ selectedDemandeForChat.ressourceNom }}</p>
-          </div>
+    <div class="chat-orb" (click)="$event.stopPropagation()">
+      <div class="chat-orb-header">
+        <div class="chat-orb-user">
+          <span>💬 Chef d'équipe</span>
         </div>
-        <button class="chat-close" (click)="fermerChat()">✕</button>
+        <button class="orb-close" (click)="fermerChat()">✕</button>
       </div>
-      <div class="chat-modal-body">
-        <div class="chat-messages-list">
-          <div *ngIf="chatMessages.length === 0" class="chat-message system">
-            <div class="message-bubble">💬 Aucun message pour l'instant. Commencez la discussion !</div>
-          </div>
-          
-          <div *ngFor="let msg of chatMessages" 
-               class="chat-message" 
-               [class.sent]="msg.expediteurId === currentUserId"
-               [class.received]="msg.expediteurId !== currentUserId">
-            <div class="message-bubble">
-              <div class="message-text">{{ msg.contenu }}</div>
-              <div class="message-time">{{ msg.dateEnvoi | date:'HH:mm' }}</div>
-            </div>
-          </div>
+      <div class="chat-orb-messages">
+        <div *ngFor="let msg of chatMessages" class="orb-msg" [class.sent]="msg.expediteurId === currentUserId">
+          <div class="orb-bubble">{{ msg.contenu }}<div class="orb-time">{{ msg.dateEnvoi | date:'HH:mm' }}</div></div>
         </div>
       </div>
-      
-      <div class="chat-modal-footer">
-        <div class="chat-input-group">
-          <input type="text" 
-                 [(ngModel)]="newChatMessage" 
-                 name="newChatMessage"
-                 (keyup.enter)="envoyerMessageChat()" 
-                 placeholder="Écrivez votre message..." 
-                 class="chat-input">
-          <button class="chat-send-btn" (click)="envoyerMessageChat()">
-            📤 Envoyer
-          </button>
-        </div>
+      <div class="chat-orb-input">
+        <input type="text" [(ngModel)]="newChatMessage" (keyup.enter)="envoyerMessageChat()" placeholder="Message...">
+        <button (click)="envoyerMessageChat()">📤</button>
       </div>
     </div>
   </div>
 
+</div>
+
+<!-- ========== PANNEAUX IA ========== -->
+
+<!-- Prédiction IA -->
+<div class="ia-prediction" *ngIf="showIaPrediction && iaPredictionActuelle">
+  <div class="ia-prediction-card">
+    <div class="ia-prediction-header">
+      <span>💰 Prédiction facture</span>
+      <button class="ia-prediction-close" (click)="showIaPrediction = false">✕</button>
+    </div>
+    <div class="ia-prediction-body">
+      <div class="ia-prediction-price">{{ iaPredictionActuelle.cout_total }}€</div>
+      <div class="ia-prediction-row"><span>Type</span><span class="ia-type-badge" [class]="iaPredictionActuelle.type_intervention.toLowerCase()">{{ iaPredictionActuelle.type_intervention }}</span></div>
+      <div class="ia-prediction-row"><span>Durée</span><span>{{ iaPredictionActuelle.duree_formatee }}</span></div>
+      <div class="ia-prediction-row"><span>Main d'œuvre</span><span>{{ iaPredictionActuelle.cout_main_oeuvre }}€</span></div>
+      <div class="ia-prediction-row"><span>Prime</span><span class="ia-prime">+{{ iaPredictionActuelle.prime }}€</span></div>
+      <div class="ia-prediction-total">
+        <span>Total</span>
+        <strong>{{ iaPredictionActuelle.cout_total }}€</strong>
+      </div>
+      <button class="ia-prediction-btn" (click)="accepterPredictionIA()">✅ Accepter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Décision IA -->
+<div class="ia-decision" *ngIf="iaDecisionData">
+  <div class="ia-decision-card">
+    <div class="ia-decision-header" [class.ia-header-reparer]="iaDecisionData.recommendation === 'RÉPARER'" [class.ia-header-remplacer]="iaDecisionData.recommendation === 'REMPLACER'">
+      <span>🤖 Décision IA</span>
+      <button class="ia-decision-close" (click)="showIaDecision = false">✕</button>
+    </div>
+    <div class="ia-decision-body">
+      <div class="ia-decision-badge" [class.ia-badge-reparer]="iaDecisionData.recommendation === 'RÉPARER'" [class.ia-badge-remplacer]="iaDecisionData.recommendation === 'REMPLACER'">
+        <span>{{ iaDecisionData.recommendation === 'RÉPARER' ? '🔧' : '🔄' }}</span>
+        <span class="ia-decision-text">{{ iaDecisionData.recommendation }}</span>
+        <span class="ia-decision-ratio">Ratio: {{ iaDecisionData.ratio }}%</span>
+      </div>
+      <div class="ia-decision-justif">{{ iaDecisionData.justification | slice:0:100 }}</div>
+      <div class="ia-decision-gain" [class.ia-gain-ok]="iaDecisionData.gain > 0">
+        <span>{{ iaDecisionData.gain > 0 ? '💰 Économie' : '⚠️ Attention' }}</span>
+        <span>{{ iaDecisionData.gainMessage | slice:0:50 }}</span>
+      </div>
+      <div class="ia-decision-buttons">
+        <button class="ia-btn-reparer" (click)="choisirReparer()">🔧 RÉPARER</button>
+        <button class="ia-btn-remplacer" (click)="choisirRemplacer()">🔄 REMPLACER</button>
+      </div>
+    </div>
+  </div>
 </div>

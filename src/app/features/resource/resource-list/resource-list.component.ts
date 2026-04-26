@@ -44,13 +44,15 @@ selectedFactures: Set<number> = new Set();
 
 
 
-
+// Ajoute cette propriété dans la classe
+showSidebar: boolean = false;
 
 
 // Ajoutez ces propriétés
 showPaymentModal: boolean = false;
 selectedFactureForPayment: Facture | null = null;
 
+  sideRibbonExpanded: boolean = false;
 
 
 

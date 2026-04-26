@@ -20,26 +20,10 @@
       <p class="page-subtitle animate-fade-in-up">Gérez votre inventaire</p>
     </div>
 
- 
+   
 
-    <!-- ========== ONGLETS ========== -->
-    <div class="onglets-container">
-      <button class="onglet-btn" [class.active]="activeTab === 'ressources'" (click)="activeTab = 'ressources'">
-        📦 Ressources
-        <span class="badge-onglet">{{ filteredResources.length }}</span>
-      </button>
-      <button class="onglet-btn" [class.active]="activeTab === 'demandes'" (click)="activeTab = 'demandes'">
-        📋 Demandes
-        <span class="badge-onglet">{{ demandes.length }}</span>
-      </button>
-    </div>
-<!-- Bouton pour ouvrir le modal des factures -->
-<button class="btn-factures" (click)="openFacturesModal()">
-  📄 Mes factures
-  <span *ngIf="facturesEnAttente.length > 0" class="badge-factures">
-    {{ facturesEnAttente.length }}
-  </span>
-</button>
+   
+
     <!-- ========== CONTENU RESSOURCES ========== -->
     <div *ngIf="activeTab === 'ressources'">
       
@@ -108,7 +92,6 @@
                     <button *ngIf="getMaintenancesByRessource(resource.id).length > 0" class="btn-action btn-rapport" (click)="voirRapportsParRessource(resource.id, $event)">📄 Rapport</button>
                     <button class="btn-action btn-edit" (click)="editResource(resource)">✏️ Modifier</button>
                     <button class="btn-action btn-delete" (click)="deleteResource(resource.id!)">🗑️ Supprimer</button>
-                    
                   </div>
                 </div>
               </div>
@@ -158,9 +141,7 @@
             <div class="demande-card-footer" *ngIf="demande.statut === 'EN_ATTENTE'">
               <button class="demande-btn-edit" (click)="modifierDemande(demande)">✏️ Modifier</button>
               <button class="demande-btn-delete" (click)="confirmerSuppression(demande)">🗑️ Supprimer</button>
-              <button class="btn-message" (click)="ouvrirChat(demande); $event.stopPropagation()">
-    💬 Discuter
-  </button>
+              <button class="btn-message" (click)="ouvrirChat(demande); $event.stopPropagation()">💬 Discuter</button>
             </div>
             <div class="demande-card-footer-terminated" *ngIf="demande.statut !== 'EN_ATTENTE'"><span>✓ Traitée</span></div>
           </div>
@@ -171,14 +152,41 @@
 
   </div>
 
+  <!-- BANDE LATÉRALE QUI S'AFFICHE AU CURSEUR À DROITE -->
+  <div class="side-ribbon" (mouseenter)="sideRibbonExpanded = true" (mouseleave)="sideRibbonExpanded = false" [class.expanded]="sideRibbonExpanded">
+    <div class="ribbon-tab">
+      <div class="ribbon-icon">◀</div>
+      <span class="ribbon-label">Menu</span>
+    </div>
+    <div class="ribbon-content">
+      <button class="ribbon-btn" (click)="activeTab = 'ressources'; sideRibbonExpanded = false">
+        <span class="ribbon-btn-icon">📦</span>
+        <span class="ribbon-btn-text">Ressources</span>
+      </button>
+      <button class="ribbon-btn" (click)="activeTab = 'demandes'; sideRibbonExpanded = false">
+        <span class="ribbon-btn-icon">📋</span>
+        <span class="ribbon-btn-text">Demandes</span>
+      </button>
+      <button class="ribbon-btn" (click)="openFacturesModal(); sideRibbonExpanded = false">
+        <span class="ribbon-btn-icon">💰</span>
+        <span class="ribbon-btn-text">Factures</span>
+        <span *ngIf="facturesEnAttente.length > 0" class="ribbon-badge">{{ facturesEnAttente.length }}</span>
+      </button>
+      <button class="ribbon-btn" (click)="toggleChatbot(); sideRibbonExpanded = false">
+        <span class="ribbon-btn-icon">🤖</span>
+        <span class="ribbon-btn-text">Chatbot</span>
+      </button>
+    </div>
+  </div>
+
   <!-- CHATBOT -->
-  <div style="position: fixed; bottom: 20px; right: 20px; z-index: 999999;"><div (click)="toggleChatbot()" style="background: linear-gradient(135deg, #D4A373, #C4925A); color: white; width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 28px;">🤖</div></div>
+  <div style="position: fixed; bottom: 20px; right: 20px; z-index: 999999;"></div>
   <div *ngIf="showChatbot" style="position: fixed; bottom: 90px; right: 20px; width: 350px; height: 500px; background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); z-index: 999999; display: flex; flex-direction: column; overflow: hidden;">
-    <div style="background: linear-gradient(135deg, #D4A373, #C4925A); color: white; padding: 15px 20px; display: flex; justify-content: space-between;"><span>🤖 Assistant IA</span><button (click)="showChatbot=false" style="background: none; border: none; color: white; font-size: 22px;">&times;</button></div>
+    <div style="background: linear-gradient(135deg, #0C1F3F, #0C1F3F); color: white; padding: 15px 20px; display: flex; justify-content: space-between;"><span>🤖 Assistant IA</span><button (click)="showChatbot=false" style="background: none; border: none; color: white; font-size: 22px;">&times;</button></div>
     <div style="flex: 1; padding: 15px; overflow-y: auto; background: #F7F4EF;">
       <div *ngFor="let msg of messages" [style.display]="'flex'" [style.justifyContent]="msg.isUser ? 'flex-end' : 'flex-start'"><div [style.background]="msg.isUser ? '#D4A373' : 'white'" [style.color]="msg.isUser ? 'white' : '#2C2C2C'" style="max-width: 80%; padding: 10px 15px; border-radius: 18px;">{{ msg.text }}</div></div>
     </div>
-    <div style="display: flex; padding: 12px; gap: 10px;"><button (click)="startListening()" style="background: #D4A373; color: white; border: none; width: 40px; height: 40px; border-radius: 50%;">🎤</button><input type="text" [(ngModel)]="inputText" (keyup.enter)="sendMessage()" placeholder="Tapez votre question..." style="flex: 1; padding: 10px; border-radius: 25px; border: 1px solid #E8E4DD;"><button (click)="sendMessage()" style="background: #D4A373; color: white; border: none; width: 40px; height: 40px; border-radius: 50%;">➤</button></div>
+    <div style="display: flex; padding: 12px; gap: 10px;"><button (click)="startListening()" style="background: #0D9B76; color: white; border: none; width: 40px; height: 40px; border-radius: 50%;">🎤</button><input type="text" [(ngModel)]="inputText" (keyup.enter)="sendMessage()" placeholder="Tapez votre question..." style="flex: 1; padding: 10px; border-radius: 25px; border: 1px solid #E8E4DD;"><button (click)="sendMessage()" style="background: #0D9B76; color: white; border: none; width: 40px; height: 40px; border-radius: 50%;">➤</button></div>
   </div>
 
   <!-- ========== MODAL DEMANDE MAINTENANCE ========== -->
@@ -239,290 +247,147 @@
     </div>
   </div>
 
+  <!-- ========== MODAL CHAT ========== -->
+  <div *ngIf="showChatModal" class="modal-overlay" (click)="fermerChat()">
+    <div class="chat-modal-container" (click)="$event.stopPropagation()">
+      <div class="chat-modal-header">
+        <div class="chat-user-info">
+          <div class="chat-avatar">💬</div>
+          <div class="chat-user-details">
+            <h3>Discussion avec l'Expert</h3>
+            <p *ngIf="selectedDemandeForChat">Demande #{{ selectedDemandeForChat.id }} - {{ selectedDemandeForChat.ressourceNom }}</p>
+          </div>
+        </div>
+        <button class="chat-close" (click)="fermerChat()">✕</button>
+      </div>
+      <div class="chat-modal-body">
+        <div class="chat-messages-list">
+          <div class="chat-message system">
+            <div class="message-bubble">💬 Début de la conversation</div>
+          </div>
+          <div *ngFor="let msg of chatMessages" class="chat-message" [class.sent]="msg.expediteurRole === 'CHEF_EQUIPE'" [class.received]="msg.expediteurRole !== 'CHEF_EQUIPE'">
+            <div class="message-bubble">
+              <div class="message-text">{{ msg.contenu }}</div>
+              <div class="message-time">{{ msg.dateEnvoi | date:'HH:mm' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="chat-modal-footer">
+        <div class="chat-input-group">
+          <input type="text" [(ngModel)]="newChatMessage" (keyup.enter)="envoyerMessageChat()" placeholder="Écrivez votre message..." class="chat-input">
+          <button class="chat-send-btn" (click)="envoyerMessageChat()">📤 Envoyer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL FACTURES -->
+  <div class="modal-overlay" *ngIf="showFacturesModal" (click)="closeFacturesModal()">
+    <div class="modal-container" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="header-title">
+          <span class="title-icon">💰</span>
+          <h2>Espace Financier</h2>
+        </div>
+        <button class="close-btn" (click)="closeFacturesModal()"><span>✕</span></button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon">💸</div>
+          <div class="kpi-info">
+            <span class="kpi-value">{{ totalAPayer }}€</span>
+            <span class="kpi-label">À payer</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">✅</div>
+          <div class="kpi-info">
+            <span class="kpi-value">{{ facturesPayees.length }}</span>
+            <span class="kpi-label">Payées</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">📊</div>
+          <div class="kpi-info">
+            <span class="kpi-value">{{ facturesEnAttente.length }}</span>
+            <span class="kpi-label">En attente</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">🎯</div>
+          <div class="kpi-info">
+            <span class="kpi-value">{{ getTauxPaiement() }}%</span>
+            <span class="kpi-label">Ponctualité</span>
+          </div>
+          <div class="kpi-progress">
+            <div class="progress-bar" [style.width.%]="getTauxPaiement()"></div>
+          </div>
+        </div>
+      </div>
+      <div class="factures-section">
+        <div class="section-header">
+          <h3>📋 Factures à payer</h3>
+          <button class="btn-select-all" (click)="selectAll()">{{ selectedFactures.size === facturesEnAttente.length && facturesEnAttente.length > 0 ? '☐ Désélectionner tout' : '☑ Sélectionner tout' }}</button>
+        </div>
+        <div *ngIf="loading" class="loading-state"><div class="spinner"></div><p>Chargement des factures...</p></div>
+        <div *ngIf="!loading && facturesEnAttente.length === 0" class="empty-state"><div class="empty-icon">🎉</div><h4>Aucune facture en attente</h4><p>Toutes vos factures sont payées !</p></div>
+        <div class="factures-list" *ngIf="!loading && facturesEnAttente.length > 0">
+          <div *ngFor="let facture of facturesEnAttente" class="facture-card">
+            <div class="card-left">
+              <div class="checkbox-wrapper"><input type="checkbox" [checked]="selectedFactures.has(facture.id!)" (change)="toggleSelection(facture.id!)"></div>
+              <div class="ressource-icon">🚛</div>
+              <div class="facture-info">
+                <div class="info-header"><h4>{{ facture.ressourceNom }}</h4><span class="type-badge">{{ facture.typeIntervention }}</span></div>
+                <p class="description">{{ facture.description }}</p>
+                <div class="meta-info"><span class="date">📅 {{ facture.dateEmission | date:'dd/MM/yyyy' }}</span><span class="duree">⏱️ {{ facture.dureeEstimee }}</span></div>
+              </div>
+            </div>
+            <div class="card-right">
+              <div class="montant"><span class="montant-label">Montant</span><span class="montant-value">{{ facture.coutTotal }}€</span></div>
+              <button class="modal-btn-payer" (click)="openPaymentPage(facture)">💳 Payer</button>
+            </div>
+          </div>
+        </div>
+        <div class="payment-group" *ngIf="selectedFactures.size > 0">
+          <div class="group-info"><span class="group-count">{{ selectedFactures.size }} facture(s) sélectionnée(s)</span><span class="group-total">Total : {{ getMontantSelectionne() }}€</span></div>
+          <button class="btn-payer-groupe" (click)="payerGroupe()">💳 Payer le groupe</button>
+        </div>
+      </div>
+      <div class="historique-section" *ngIf="facturesPayees.length > 0">
+        <h3>📜 Historique des paiements</h3>
+        <div class="historique-list">
+          <div *ngFor="let facture of facturesPayees" class="historique-item">
+            <div class="historique-icon">✅</div>
+            <div class="historique-info"><strong>{{ facture.ressourceNom }}</strong><span>{{ facture.description }}</span></div>
+            <div class="historique-montant">{{ facture.coutTotal }}€</div>
+            <div class="historique-date">{{ facture.datePaiement | date:'dd/MM/yyyy' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL AJOUT / MODIFICATION RESSOURCE ========== -->
+  <div *ngIf="selectedResource" class="modal-overlay" (click)="resetModal()">
+    <div class="modal-container modal-animate" (click)="$event.stopPropagation()">
+      <div class="modal-header"><h3 class="modal-title">{{ selectedResource.id === 0 ? 'Ajouter une ressource' : 'Modifier la ressource' }}</h3><button class="modal-close" (click)="resetModal()">&times;</button></div>
+      <form (ngSubmit)="submitResource()" class="modal-form">
+        <div class="form-group"><label>Nom</label><input [(ngModel)]="selectedResource.nom" name="nom" type="text" class="form-control" required><div *ngIf="errors.nom" class="error-message">{{ errors.nom }}</div></div>
+        <div class="form-group"><label>Type</label><input [(ngModel)]="selectedResource.type" name="type" type="text" class="form-control" required><div *ngIf="errors.type" class="error-message">{{ errors.type }}</div></div>
+        <div class="form-group"><label>Date d'achat *</label><input type="date" [(ngModel)]="selectedResource.dateAchat" name="dateAchat" class="form-control" required><div *ngIf="errors.dateAchat" class="error-message">{{ errors.dateAchat }}</div></div>
+        <div class="form-group"><label>État (calculé)</label><input [value]="getEtatFromDureeVie(selectedResource.dureeVieEstimee)" class="form-control" disabled></div>
+        <div class="form-group"><label>Valeur (€)</label><input [(ngModel)]="selectedResource.valeur" name="valeur" type="number" class="form-control" required><div *ngIf="errors.valeur" class="error-message">{{ errors.valeur }}</div></div>
+        <div class="form-group"><label>Durée de vie (ans)</label><input [(ngModel)]="selectedResource.dureeVieEstimee" name="dureeVie" type="number" class="form-control" required (ngModelChange)="onDureeVieChange()"><div *ngIf="errors.dureeVieEstimee" class="error-message">{{ errors.dureeVieEstimee }}</div></div>
+        <div class="form-group"><label>Image</label><input type="file" (change)="onFileSelected($event)" class="form-control-file"><img *ngIf="selectedResource.imageUrl && !selectedFile" [src]="resourceService.getImageUrl(selectedResource.imageUrl)" class="image-preview"><img *ngIf="selectedFile && filePreview" [src]="filePreview" class="image-preview"><div *ngIf="errors.imageUrl" class="error-message">{{ errors.imageUrl }}</div></div>
+        <div class="form-actions"><button type="button" class="btn-cancel" (click)="resetModal()">Annuler</button><button type="submit" class="btn-submit">{{ selectedResource.id === 0 ? 'Ajouter' : 'Enregistrer' }}</button></div>
+      </form>
+    </div>
+  </div>
+
 </div> <!-- FIN resource-container -->
+</div> <!-- FIN conditionnelle isChefEquipe -->
 
-<!-- ========== MODAL CHAT ========== -->
-<div *ngIf="showChatModal" class="modal-overlay" (click)="fermerChat()">
-  <div class="chat-modal-container" (click)="$event.stopPropagation()">
-    
-    <!-- En-tête -->
-    <div class="chat-modal-header">
-      <div class="chat-user-info">
-        <div class="chat-avatar">💬</div>
-        <div class="chat-user-details">
-          <h3>Discussion avec l'Expert</h3>
-          <p *ngIf="selectedDemandeForChat">
-            Demande #{{ selectedDemandeForChat.id }} - {{ selectedDemandeForChat.ressourceNom }}
-          </p>
-        </div>
-      </div>
-      <button class="chat-close" (click)="fermerChat()">✕</button>
-    </div>
-    
-    <!-- Corps du chat (messages) -->
-    <div class="chat-modal-body">
-      <div class="chat-messages-list">
-        <!-- Message système (optionnel) -->
-        <div class="chat-message system">
-          <div class="message-bubble">
-            💬 Début de la conversation
-          </div>
-        </div>
-        
-        <!-- Messages -->
-        <div *ngFor="let msg of chatMessages" 
-             class="chat-message" 
-             [class.sent]="msg.expediteurRole === 'CHEF_EQUIPE'"
-             [class.received]="msg.expediteurRole !== 'CHEF_EQUIPE'">
-          
-          <div class="message-bubble">
-            <div class="message-text">{{ msg.contenu }}</div>
-            <div class="message-time">{{ msg.dateEnvoi | date:'HH:mm' }}</div>
-          </div>
-        </div>
-      </div>
-    </div>
-    
-    <!-- Zone de saisie -->
-    <div class="chat-modal-footer">
-      <div class="chat-input-group">
-        <input type="text" 
-               [(ngModel)]="newChatMessage" 
-               (keyup.enter)="envoyerMessageChat()"
-               placeholder="Écrivez votre message..."
-               class="chat-input">
-        <button class="chat-send-btn" (click)="envoyerMessageChat()">
-          📤 Envoyer
-        </button>
-      </div>
-    </div>
-    
-  </div>
-</div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<!-- MODAL FACTURES -->
-<div class="modal-overlay" *ngIf="showFacturesModal" (click)="closeFacturesModal()">
-  <div class="modal-container" (click)="$event.stopPropagation()">
-    
-    <!-- En-tête -->
-    <div class="modal-header">
-      <div class="header-title">
-        <span class="title-icon">💰</span>
-        <h2>Espace Financier</h2>
-      </div>
-      <button class="close-btn" (click)="closeFacturesModal()">
-        <span>✕</span>
-      </button>
-    </div>
-
-    <!-- KPI Cards -->
-    <div class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-icon">💸</div>
-        <div class="kpi-info">
-          <span class="kpi-value">{{ totalAPayer }}€</span>
-          <span class="kpi-label">À payer</span>
-        </div>
-      </div>
-      
-      <div class="kpi-card">
-        <div class="kpi-icon">✅</div>
-        <div class="kpi-info">
-          <span class="kpi-value">{{ facturesPayees.length }}</span>
-          <span class="kpi-label">Payées</span>
-        </div>
-      </div>
-      
-      <div class="kpi-card">
-        <div class="kpi-icon">📊</div>
-        <div class="kpi-info">
-          <span class="kpi-value">{{ facturesEnAttente.length }}</span>
-          <span class="kpi-label">En attente</span>
-        </div>
-      </div>
-      
-      <div class="kpi-card">
-        <div class="kpi-icon">🎯</div>
-        <div class="kpi-info">
-          <span class="kpi-value">{{ getTauxPaiement() }}%</span>
-          <span class="kpi-label">Ponctualité</span>
-        </div>
-        <div class="kpi-progress">
-          <div class="progress-bar" [style.width.%]="getTauxPaiement()"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Section Factures à payer -->
-    <div class="factures-section">
-      <div class="section-header">
-        <h3>📋 Factures à payer</h3>
-        <button class="btn-select-all" (click)="selectAll()">
-          {{ selectedFactures.size === facturesEnAttente.length && facturesEnAttente.length > 0 ? '☐ Désélectionner tout' : '☑ Sélectionner tout' }}
-        </button>
-      </div>
-
-      <div *ngIf="loading" class="loading-state">
-        <div class="spinner"></div>
-        <p>Chargement des factures...</p>
-      </div>
-
-      <div *ngIf="!loading && facturesEnAttente.length === 0" class="empty-state">
-        <div class="empty-icon">🎉</div>
-        <h4>Aucune facture en attente</h4>
-        <p>Toutes vos factures sont payées !</p>
-      </div>
-
-      <!-- Liste des factures -->
-      <div class="factures-list" *ngIf="!loading && facturesEnAttente.length > 0">
-        <div *ngFor="let facture of facturesEnAttente" class="facture-card">
-          
-          <div class="card-left">
-            <div class="checkbox-wrapper">
-              <input type="checkbox" 
-                     [checked]="selectedFactures.has(facture.id!)"
-                     (change)="toggleSelection(facture.id!)">
-            </div>
-            
-            <div class="ressource-icon">🚛</div>
-            
-            <div class="facture-info">
-              <div class="info-header">
-                <h4>{{ facture.ressourceNom }}</h4>
-                <span class="type-badge">{{ facture.typeIntervention }}</span>
-              </div>
-              <p class="description">{{ facture.description }}</p>
-              <div class="meta-info">
-                <span class="date">📅 {{ facture.dateEmission | date:'dd/MM/yyyy' }}</span>
-                <span class="duree">⏱️ {{ facture.dureeEstimee }}</span>
-              </div>
-            </div>
-          </div>
-          
-          <div class="card-right">
-            <div class="montant">
-              <span class="montant-label">Montant</span>
-              <span class="montant-value">{{ facture.coutTotal }}€</span>
-            </div>
-            <button class="modal-btn-payer" (click)="openPaymentPage(facture)">
-              💳 Payer
-            </button>
-          </div>
-          
-        </div>
-      </div>
-
-      <!-- Paiement groupé -->
-      <div class="payment-group" *ngIf="selectedFactures.size > 0">
-        <div class="group-info">
-          <span class="group-count">{{ selectedFactures.size }} facture(s) sélectionnée(s)</span>
-          <span class="group-total">Total : {{ getMontantSelectionne() }}€</span>
-        </div>
-        <button class="btn-payer-groupe" (click)="payerGroupe()">
-          💳 Payer le groupe
-        </button>
-      </div>
-    </div>
-
-   
-
-  </div>
-
-
-
-
-
-
- <!-- FIN conditionnelle isChefEquipe -->
-
-<!-- ========== MODAL AJOUT / MODIFICATION RESSOURCE ========== -->
-<div *ngIf="selectedResource" class="modal-overlay" (click)="resetModal()">
-  <div class="modal-container modal-animate" (click)="$event.stopPropagation()">
-    <div class="modal-header"><h3 class="modal-title">{{ selectedResource.id === 0 ? 'Ajouter une ressource' : 'Modifier la ressource' }}</h3><button class="modal-close" (click)="resetModal()">&times;</button></div>
-    <form (ngSubmit)="submitResource()" class="modal-form">
-      <div class="form-group"><label>Nom</label><input [(ngModel)]="selectedResource.nom" name="nom" type="text" class="form-control" required><div *ngIf="errors.nom" class="error-message">{{ errors.nom }}</div></div>
-      <div class="form-group"><label>Type</label><input [(ngModel)]="selectedResource.type" name="type" type="text" class="form-control" required><div *ngIf="errors.type" class="error-message">{{ errors.type }}</div></div>
-      <div class="form-group"><label>Date d'achat *</label><input type="date" [(ngModel)]="selectedResource.dateAchat" name="dateAchat" class="form-control" required><div *ngIf="errors.dateAchat" class="error-message">{{ errors.dateAchat }}</div></div>
-      <div class="form-group"><label>État (calculé)</label><input [value]="getEtatFromDureeVie(selectedResource.dureeVieEstimee)" class="form-control" disabled></div>
-      <div class="form-group"><label>Valeur (€)</label><input [(ngModel)]="selectedResource.valeur" name="valeur" type="number" class="form-control" required><div *ngIf="errors.valeur" class="error-message">{{ errors.valeur }}</div></div>
-      <div class="form-group"><label>Durée de vie (ans)</label><input [(ngModel)]="selectedResource.dureeVieEstimee" name="dureeVie" type="number" class="form-control" required (ngModelChange)="onDureeVieChange()"><div *ngIf="errors.dureeVieEstimee" class="error-message">{{ errors.dureeVieEstimee }}</div></div>
-      <div class="form-group"><label>Image</label><input type="file" (change)="onFileSelected($event)" class="form-control-file"><img *ngIf="selectedResource.imageUrl && !selectedFile" [src]="resourceService.getImageUrl(selectedResource.imageUrl)" class="image-preview"><img *ngIf="selectedFile && filePreview" [src]="filePreview" class="image-preview"><div *ngIf="errors.imageUrl" class="error-message">{{ errors.imageUrl }}</div></div>
-      <div class="form-actions"><button type="button" class="btn-cancel" (click)="resetModal()">Annuler</button><button type="submit" class="btn-submit">{{ selectedResource.id === 0 ? 'Ajouter' : 'Enregistrer' }}</button></div>
-    </form>
-  </div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  
-
-    <!-- Section Historique -->
-    <div class="historique-section" *ngIf="facturesPayees.length > 0">
-      <h3>📜 Historique des paiements</h3>
-      <div class="historique-list">
-        <div *ngFor="let facture of facturesPayees" class="historique-item">
-          <div class="historique-icon">✅</div>
-          <div class="historique-info">
-            <strong>{{ facture.ressourceNom }}</strong>
-            <span>{{ facture.description }}</span>
-          </div>
-          <div class="historique-montant">{{ facture.coutTotal }}€</div>
-          <div class="historique-date">{{ facture.datePaiement | date:'dd/MM/yyyy' }}</div>
-        </div>
-      </div>
-    </div>
-
-  </div>
-</div>
-</div>
-
-
-<!-- STYLES COMPLETS (uniquement les styles, sans modifier le HTML) -->
 <style>
 /* ========== VARIABLES COULEURS ========== */
 :root {
@@ -1344,15 +1209,6 @@
   gap: 12px;
 }
 
-
-
-
-
-
-
-
-
-
 /* ========== ONGLETS SÉPARÉS ========== */
 .onglets-container {
   display: flex;
@@ -1461,9 +1317,6 @@
     gap: 4px;
   }
 }
-
-
-
 
 /* ========== BOUTONS HORIZONTAUX ========== */
 .actions-horizontal {
@@ -1843,10 +1696,6 @@
   .card-image-modern { height: 200px; }
 }
 
-
-
-
-
 /* ========== BOUTON MESSAGE ========== */
 .btn-message {
   background: linear-gradient(135deg, #7c3aed, #5b21b6);
@@ -2061,32 +1910,6 @@
   background: #0a7a5d;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* ========== BOUTON FACTURES ========== */
 .btn-factures {
   position: relative;
@@ -2125,7 +1948,7 @@
   font-weight: bold;
 }
 
-/* ========== MODAL ========== */
+/* ========== MODAL FACTURES ========== */
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -2651,5 +2474,209 @@
   max-height: 85vh;
   overflow-y: auto;
   padding: 20px;
+}
+
+
+/* Styles pour la bande latérale */
+.side-ribbon {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  transition: all 0.3s ease;
+}
+
+.ribbon-tab {
+  background: linear-gradient(135deg, #0C1F3F, #10b981);
+  color: white;
+  padding: 15px 8px;
+  border-radius: 12px 0 0 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  box-shadow: -2px 2px 10px rgba(0,0,0,0.1);
+  transition: all 0.3s ease;
+}
+
+.ribbon-tab:hover {
+  background: linear-gradient(135deg, #C4925A, #B87B4A);
+  padding-right: 12px;
+}
+
+.ribbon-icon {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.ribbon-label {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.ribbon-content {
+  background: white;
+  border-radius: 16px 0 0 16px;
+  box-shadow: -2px 2px 15px rgba(0,0,0,0.15);
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: all 0.3s ease;
+}
+
+.side-ribbon.expanded .ribbon-content {
+  max-width: 200px;
+  opacity: 1;
+  padding: 12px 16px;
+}
+
+.side-ribbon.expanded .ribbon-tab .ribbon-icon {
+  transform: rotate(180deg);
+}
+
+.ribbon-btn {
+  background: #F7F4EF;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.2s ease;
+  font-size: 14px;
+  color: #4A4A4A;
+  white-space: nowrap;
+  position: relative;
+}
+
+.ribbon-btn:hover {
+  background: linear-gradient(135deg, #0C1F3F, #0C1F3F);
+  color: white;
+  transform: translateX(-4px);
+}
+
+.ribbon-btn-icon {
+  font-size: 20px;
+}
+
+.ribbon-btn-text {
+  font-weight: 500;
+}
+
+.ribbon-badge {
+  background: #0C1F3F;
+  color: white;
+  border-radius: 12px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: bold;
+  margin-left: auto;
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10001;
+}
+
+.modal-container {
+  background: white;
+  border-radius: 20px;
+  max-width: 90%;
+  width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  border-bottom: 1px solid #E8E4DD;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+.modal-footer {
+  padding: 20px;
+  border-top: 1px solid #E8E4DD;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.form-group {
+  margin-bottom: 15px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 500;
+}
+
+.form-control {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #E8E4DD;
+  border-radius: 8px;
+}
+
+.btn-cancel {
+  background: #E8E4DD;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.btn-submit {
+  background: #D4A373;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.image-preview {
+  width: 100px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-top: 10px;
 }
 </style>
